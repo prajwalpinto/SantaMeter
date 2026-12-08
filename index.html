@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Santa's Behavior Gauge</title>
+    <title>Santa's Naughty Meter</title>
     <style>
       * {
         box-sizing: border-box;
@@ -28,6 +28,16 @@
         margin: 0 0 12px 0;
         color: #ff3333;
         text-shadow: 0 0 12px #800000;
+      }
+
+      h2.custom-msg {
+        font-size: 1.35rem;
+        font-weight: 600;
+        color: #ffe699;
+        margin: 12px auto 0 auto;
+        max-width: 480px;
+        line-height: 1.35;
+        display: none; /* Hidden automatically when empty */
       }
 
       /* Gauge Container: 320x160 semi-circle with room below cap for labels */
@@ -81,7 +91,7 @@
       .needle-pivot {
         position: absolute;
         left: 160px;
-        bottom: 35px; /* 195px wrapper - 160px gauge = 35px from bottom */
+        bottom: 35px;
         width: 0;
         height: 0;
         transform: rotate(-85deg);
@@ -118,7 +128,7 @@
       .needle-cap {
         position: absolute;
         left: 144px;
-        bottom: 19px; /* Centered over (160px, 35px) pivot with 32px diameter */
+        bottom: 19px;
         width: 32px;
         height: 32px;
         background: radial-gradient(circle, #666 0%, #111 100%);
@@ -172,7 +182,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
   </head>
   <body>
-    <h1>🎅 Santa's Behavior Meter 🎄</h1>
+    <h1>🎅 Santa's Naughty Meter 🎄</h1>
 
     <div class="gauge-wrapper">
       <div class="gauge-bg">
@@ -197,6 +207,7 @@
     <div class="status-desc" id="statusDesc">
       Fetching live satellite updates
     </div>
+    <h2 class="custom-msg" id="customMessage"></h2>
 
     <script>
       const firebaseConfig = {
@@ -213,6 +224,7 @@
       const meterValEl = document.getElementById('meterVal');
       const statusTitleEl = document.getElementById('statusTitle');
       const statusDescEl = document.getElementById('statusDesc');
+      const customMsgEl = document.getElementById('customMessage');
 
       function getQuirkyStatus(val) {
         if (val <= 15) {
@@ -261,7 +273,6 @@
                 ? 50
                 : Math.max(0, Math.min(100, Number(raw)));
 
-            // Map 0..100 to -85deg..+85deg so the needle stays inside the dial arc
             const degrees = -85 + (val / 100) * 170;
             needlePivotEl.style.transform = `rotate(${degrees}deg)`;
 
@@ -277,6 +288,17 @@
             console.error(err);
           },
         );
+
+        db.ref('customMessage').on('value', (snapshot) => {
+          const msg = snapshot.val();
+          if (typeof msg === 'string' && msg.trim().length > 0) {
+            customMsgEl.textContent = `“${msg.trim()}”`;
+            customMsgEl.style.display = 'block';
+          } else {
+            customMsgEl.textContent = '';
+            customMsgEl.style.display = 'none';
+          }
+        });
       } catch (err) {
         statusTitleEl.textContent = '⚠️ Config / Script Error';
         statusDescEl.textContent = err.message;
